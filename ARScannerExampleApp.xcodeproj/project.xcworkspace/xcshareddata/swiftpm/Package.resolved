@@ -1,0 +1,15 @@
+{
+  "originHash" : "fc871675ae24720bfcb8197389eee460fbdd7b9114d2fcfab80731805e47d17e",
+  "pins" : [
+    {
+      "identity" : "fish-vision-ar-spm",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Fiskher/fish-vision-ar-spm.git",
+      "state" : {
+        "revision" : "d03884264bb25da6b9eb901547aaeeb56e21c478",
+        "version" : "0.3.6"
+      }
+    }
+  ],
+  "version" : 3
+}
