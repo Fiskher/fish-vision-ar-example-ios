@@ -31,6 +31,9 @@
 //          measurement dots) and `FishSizeEstimator` predicts the length
 //          from the captured photo instead.
 //
+//  Layout matters for the AR measurement: give `ARScannerView` a 3:4 frame
+//  rather than the full screen (see `body`).
+//
 
 import CryptoKit
 import SwiftUI
@@ -79,31 +82,37 @@ struct ContentView: View {
     // MARK: - View body
 
     var body: some View {
-        ZStack {
-            Color.black.ignoresSafeArea()
+        VStack(spacing: 0) {
+            header
 
-            // The AR view fills the screen behind every other layer.
-            // It owns the ARKit session, the Core ML pipeline, and
-            // the on-device measurement geometry.
-            ARScannerView(
-                controller: scanner,
-                configuration: scannerConfiguration,
-                onScan: handleScan
-            )
-            .ignoresSafeArea()
-
-            // UI overlays — kept inside the safe area so the home
-            // indicator and notch don't clip them.
-            VStack(spacing: 0) {
-                header
-                Spacer()
-                resultOverlay
-                    .padding(.horizontal, 24)
-                    .padding(.bottom, 18)
-                scanButton
-                    .padding(.bottom, 32)
+            // The AR view owns the ARKit session, the Core ML pipeline, and
+            // the on-device measurement geometry. Keep it at 3:4 rather than
+            // full screen: the measurement runs on a snapshot of this view,
+            // which the segmentation model squeezes into a 448×448 square.
+            // A full-screen portrait view (≈ 0.46 wide-to-tall) is distorted
+            // about 2.2× by that and measures fish several centimetres short;
+            // 3:4 (as in the Fishbuddy app) distorts it only 1.33×.
+            GeometryReader { geometry in
+                let feed = Self.feedSize(fitting: geometry.size)
+                ARScannerView(
+                    controller: scanner,
+                    configuration: scannerConfiguration,
+                    onScan: handleScan
+                )
+                .frame(width: feed.width, height: feed.height)
+                .clipped()
+                .overlay(alignment: .bottom) {
+                    resultOverlay
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 12)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             }
+
+            scanButton
+                .padding(.vertical, 24)
         }
+        .background(Color.black.ignoresSafeArea())
         .task(id: usesSizeEstimator) {
             // Load the regressor as soon as it becomes the selected mode —
             // on appearance or when the switch is flipped — so its one-time
@@ -117,6 +126,18 @@ struct ContentView: View {
             try? await Task.sleep(for: .milliseconds(300))
             preloadSizeEstimator()
         }
+    }
+
+    // MARK: - Layout
+
+    /// Width-to-height ratio of the camera area (portrait 3:4).
+    static let feedAspectRatio: CGFloat = 3.0 / 4.0
+
+    /// The largest 3:4 area that fits in the space between the header and
+    /// the scan button.
+    static func feedSize(fitting size: CGSize) -> CGSize {
+        let height = min(size.height, size.width / feedAspectRatio)
+        return CGSize(width: height * feedAspectRatio, height: height)
     }
 
     // MARK: - Configuration
@@ -146,6 +167,11 @@ struct ContentView: View {
         // The SDK applies both of these fields live, so flipping the
         // switch takes effect without recreating the scanner.
         config.performsARMeasurement = !usesSizeEstimator
+        // Points sampled along the fish's centreline (the SDK default is 5).
+        // The nose and tail are extrapolated one step beyond the outermost
+        // points, so more points follow a curved body more closely. 7 is
+        // what the Fishbuddy app uses.
+        config.measurementNodeCount = 7
         // Opt-in data contribution. `dataContribution` itself is read once
         // at session start, so we always pass `.enabled` and let the
         // *consent callback* — checked on every scan — read the toggle's
@@ -169,7 +195,6 @@ struct ContentView: View {
         )
         // Examples of other optional customisation:
         //   config.scoreThreshold = 0.5
-        //   config.measurementNodeCount = 5
         //   config.enabledGestures = .all
         return config
     }

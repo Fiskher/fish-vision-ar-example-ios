@@ -6,8 +6,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Fiskher/fish-vision-ar-spm.git",
       "state" : {
-        "revision" : "938c1e17726567122b972ce89af24df212f0250e",
-        "version" : "0.4.7"
+        "revision" : "8bf69a5ec1d7bf37b8c45d831515517e9318e1da",
+        "version" : "0.4.8"
       }
     }
   ],
