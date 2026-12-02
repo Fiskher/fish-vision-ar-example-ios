@@ -48,7 +48,19 @@ struct ContentView: View {
     /// that hosts `ARScannerView`. It's a `@MainActor ObservableObject`
     /// so you can react to its published `isReady` / `isScanning`
     /// properties from SwiftUI directly.
-    @StateObject private var scanner = ARScannerController()
+    @StateObject private var scanner = ARScannerController(license: Self.license)
+
+    /// Paste the license key issued with your license activation
+    /// (ivan@fiskher.no). Keys are bound to your app's bundle id on
+    /// the backend, so also set your own bundle identifier + signing
+    /// team in the project settings. In production, load the key from
+    /// a secure source (Keychain, encrypted remote config,
+    /// environment-injected via xcconfig) rather than hard-coding it.
+    ///
+    /// Used twice: by the scanner view's configuration, and by the
+    /// controller itself, because `estimateLengthCentimeters(from:)` is
+    /// licensed too and can run before the scanner view is mounted.
+    private static let license = ARScannerLicense(key: "YOUR_LICENSE_KEY")
 
     /// The most recent scan outcome, held in state so the UI can render
     /// it. In a real app you'd typically persist these or feed them
@@ -145,15 +157,7 @@ struct ContentView: View {
     /// Everything the SDK needs to operate. The defaults cover the
     /// common case; tweak any field to taste.
     private var scannerConfiguration: ARScannerConfiguration {
-        // Paste the license key issued with your license activation
-        // (ivan@fiskher.no). Keys are bound to your app's bundle id on
-        // the backend, so also set your own bundle identifier + signing
-        // team in the project settings. In production, load the key from
-        // a secure source (Keychain, encrypted remote config,
-        // environment-injected via xcconfig) rather than hard-coding it.
-        var config = ARScannerConfiguration(
-            license: ARScannerLicense(key: "YOUR_LICENSE_KEY")
-        )
+        var config = ARScannerConfiguration(license: Self.license)
         // With the size estimator the length comes from the photo, not
         // from a plane-anchored AR measurement, so there is nothing to
         // coach the user towards — hide ARKit's coaching overlay
